@@ -42,6 +42,7 @@ async def lifespan(app: FastAPI):
     model_loader.try_load()
     from app.simulation.experiment_runner import get_runner
     get_runner().set_ai_engine(model_loader)
+    get_runner().set_experiment_store(experiment_store)
 
     # Expose singletons via app state
     app.state.model_loader = model_loader
@@ -92,4 +93,4 @@ async def health():
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc):
     logger.error("Unhandled exception: %s", exc, exc_info=True)
-    return JSONResponse(status_code=500, content={"detail": str(exc)})
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
