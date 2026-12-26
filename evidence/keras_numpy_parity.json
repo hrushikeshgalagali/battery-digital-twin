@@ -1,0 +1,32 @@
+{
+  "windows": 9,
+  "tensorflow": "2.20.0",
+  "keras_soc_percent": [
+    8.795696258544922,
+    74.11595916748047,
+    92.45932006835938,
+    56.85663986206055,
+    34.87741470336914,
+    52.54624557495117,
+    56.64715576171875,
+    86.72286224365234,
+    86.99594116210938
+  ],
+  "numpy_soc_percent": [
+    8.795690536499023,
+    74.11595582962036,
+    92.45932102203369,
+    56.856656074523926,
+    34.87740755081177,
+    52.54625082015991,
+    56.64715766906738,
+    86.7228627204895,
+    86.99594140052795
+  ],
+  "max_abs_difference_percentage_points": 0.000017881393432617188,
+  "mean_abs_difference_percentage_points": 0.000003973642985026042,
+  "tolerance_percentage_points": 0.02,
+  "scope": "Synthetic input-window inference parity, not ground-truth model accuracy.",
+  "run_url": "https://github.com/hrushikeshgalagali/battery-digital-twin/actions/runs/51907241241",
+  "verified_commit": "b2f44790dde061b2ede1707da9303445c6ed807a"
+}

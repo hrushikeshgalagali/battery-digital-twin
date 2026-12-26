@@ -3,7 +3,7 @@
 
 [![Verification](https://github.com/hrushikeshgalagali/battery-digital-twin/actions/workflows/ci.yml/badge.svg)](https://github.com/hrushikeshgalagali/battery-digital-twin/actions/workflows/ci.yml)
 
-This repository preserves an existing academic team project with a simulation-based battery twin, a trained SoC neural network, MATLAB CSV exchange, a REST API, and a React monitoring interface. Hrushikesh Galagali contributed as a member of the group. Specific team-member names and contribution breakdown are not available in the supplied archive.
+This repository preserves an existing academic team project with a simulation-based battery twin, a trained SoC neural network, MATLAB CSV exchange, a REST API, and a React monitoring interface. Specific team-member names and contribution breakdown are not included in this public revision.
 
 ## Architecture
 ```mermaid
@@ -39,6 +39,7 @@ Open http://localhost:8000/docs. In a separate terminal use `cd frontend; npm in
 | Saved NumPy weight loading | passed |
 | 50-step constant windows at 3.3 / 3.8 / 4.1 V, -1 A, 27°C | 8.80 / 74.12 / 92.46% estimated SoC |
 | 150-second pulsed load, simulated reference | MAE 1.782246 percentage points; RMSE 2.135217 percentage points; R² -6.076238 |
+| Keras vs NumPy raw inference (9 synthetic windows) | max absolute difference 0.0000178814 percentage points; [CI passed](https://github.com/hrushikeshgalagali/battery-digital-twin/actions/runs/51907241241) |
 | Frontend production build | passed (GitHub Actions) |
 | API smoke checks | 6 HTTP 200 responses; missing experiment HTTP 404 |
 | Coulomb counting 100-step check | passed |
@@ -49,6 +50,9 @@ Raw trace: [fresh_simulation.csv](evidence/fresh_simulation.csv).
 
 These are internal simulation results, not experimental measurement accuracy. R² is negative on the narrow reference range, indicating error larger than a constant reference-mean predictor. Archived logs are withheld pending redistribution clearance; no experimental physical validation is claimed.
 
+## Optional model parity check
+From `backend`, install `tensorflow-cpu==2.20.0` in a separate environment, then run `python -m tools.verify_parity`. No retraining is performed. The comparison uses raw model outputs before clipping, with a 0.02 percentage-point tolerance.
+
 ## Repository map
 - backend/app: simulation, estimation, inference, API and persistence.
 - backend/models: original NPZ and Keras trained SoC weights; JSON mean/scale derived from supplied scaler.
@@ -58,7 +62,7 @@ These are internal simulation results, not experimental measurement accuracy. R�
 - docs: original mathematical notes and interview guide.
 
 ## Scope and limitations
-No original training notebook or full NASA/XJTU training dataset was found. A SoH scaler exists but there is no executable SoH model or training pipeline in this archive. No SoH metric, transfer-learning claim, or experimental reproduction is asserted. MATLAB, TensorFlow equivalence, and hardware testing remain unverified. The supplied SoC model and scaler artifacts are preserved here; NumPy loader supports the actual saved array weights. This is a research demonstration, not safety-certified battery firmware. Do not connect to a real pack based on this simulation.
+No original training notebook or full NASA/XJTU training dataset was found. A SoH scaler exists but there is no executable SoH model or training pipeline in this archive. No SoH metric, transfer-learning claim, or experimental reproduction is asserted. TensorFlow inference parity was independently executed on nine synthetic windows with the original Keras artifact and NumPy weights (see [parity results](evidence/keras_numpy_parity.json)); this is not an accuracy evaluation. MATLAB and hardware testing remain unverified. The supplied SoC model and scaler artifacts are preserved here; NumPy loader supports the actual saved array weights. This is a research demonstration, not safety-certified battery firmware. Do not connect to a real pack based on this simulation.
 
 ## Changes and attribution
-Original academic project by the project team; AI-assisted repository organization, numeric scaler export, NPZ model loading, CSV logger dependency simplification, input validation, and reproducibility checks added in this revision. Team permission to publish code/models confirmed by Hrushikesh. Dataset redistribution rights and exact team attribution remain to be verified; archived data and third-party materials should be excluded from any public push until verified. No blanket open-source license applied to the group code.
+Original academic project by the project team; AI-assisted repository organization, numeric scaler export, NPZ model loading, CSV logger dependency simplification, input validation, and reproducibility checks added in this revision. Team permission to publish code/models confirmed. Dataset redistribution rights and exact team attribution remain to be verified; archived data and third-party materials should be excluded from any public push until verified. No blanket open-source license applied to the group code.
