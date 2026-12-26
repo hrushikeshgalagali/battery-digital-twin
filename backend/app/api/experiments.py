@@ -17,7 +17,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app.simulation.experiment_runner import get_runner
+from app.simulation.experiment_runner import get_runner, SimStatus
 from app.storage.experiment_store import ExperimentStore
 
 router = APIRouter()
@@ -32,7 +32,7 @@ async def list_experiments(request: Request):
     store: ExperimentStore = _store(request)
     # Sync runner state into store
     runner = get_runner()
-    if runner.state.experiment_id:
+    if runner.state.experiment_id and runner.state.status in (SimStatus.RUNNING, SimStatus.PAUSED):
         store.from_state(runner.state)
     records = store.list_all()
     return [
