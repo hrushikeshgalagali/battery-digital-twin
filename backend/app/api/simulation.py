@@ -12,10 +12,11 @@ GET  /api/simulation/profile/{profile_name}
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.simulation.experiment_runner import (
     ExperimentRunner,
@@ -35,6 +36,7 @@ def _runner(request: Request) -> ExperimentRunner:
 # ── Request/Response models ────────────────────────────────────────────────────
 
 class StartRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     experiment_name: str = Field("experiment", min_length=1, max_length=80)
     series: int = Field(3, ge=1, le=10)
     parallel: int = Field(1, ge=1, le=10)
@@ -43,13 +45,26 @@ class StartRequest(BaseModel):
     duration_s: float = Field(3600.0, gt=0, le=86400)
     dt_s: float = Field(1.0, gt=0.1, le=60)
     load_profile: str = Field("constant_low")
-    custom_breakpoints: Optional[List[List[float]]] = None
+    custom_breakpoints: Optional[List[List[float]]] = Field(None, max_length=500)
     noise_std_v: float = Field(0.005, ge=0)
     noise_std_i: float = Field(0.010, ge=0)
-    rng_seed: Optional[int] = 42
+    rng_seed: Optional[int] = Field(42, ge=0, le=4294967295)
     R0_ohm: float = Field(0.075, gt=0)
     R1_ohm: float = Field(0.015, gt=0)
     C1_F: float = Field(2500.0, gt=0)
+
+
+    @model_validator(mode="after")
+    def validate_profile(self):
+        if self.load_profile not in {*PROFILE_BUILDERS, "custom"}:
+            raise ValueError("unknown load_profile")
+        if self.load_profile == "custom":
+            points = self.custom_breakpoints
+            if not points or any(len(p) != 2 for p in points):
+                raise ValueError("custom profile requires time/current pairs")
+            if points[0][0] < 0 or any(a[0] >= b[0] for a,b in zip(points, points[1:])):
+                raise ValueError("custom breakpoint times must be nonnegative and strictly increasing")
+        return self
 
 
 # ── Endpoints ──────────────────────────────────────────────────────────────────
@@ -101,12 +116,13 @@ async def get_status(runner: ExperimentRunner = Depends(_runner)):
         "error_message": s.error_message,
         "csv_path": s.csv_path,
         "current": current,
+        "config": asdict(s.config) if s.config else None,
     }
 
 
 @router.get("/measurements")
 async def get_measurements(
-    n: int = 200,
+    n: int = Query(200, ge=1, le=3600),
     runner: ExperimentRunner = Depends(_runner),
 ):
     """Return the last n measurement points."""
@@ -117,9 +133,9 @@ async def get_measurements(
 @router.get("/profile/{profile_name}")
 async def preview_profile(
     profile_name: str,
-    duration_s: float = 3600.0,
-    dt_s: float = 10.0,
-    capacity_Ah: float = 2.0,
+    duration_s: float = Query(3600.0, gt=0, le=86400),
+    dt_s: float = Query(10.0, gt=0.1, le=60),
+    capacity_Ah: float = Query(2.0, gt=0, le=100),
 ):
     """Return a preview of the specified load profile (downsampled)."""
     if profile_name not in list(PROFILE_BUILDERS.keys()) + ["custom"]:
@@ -128,11 +144,9 @@ async def preview_profile(
         raise HTTPException(status_code=400, detail="Use /start with custom_breakpoints for custom profiles.")
     profile = build_profile(profile_name, duration_s, dt_s, capacity_Ah)
     # Downsample to max 500 points for preview
-    step = max(1, len(profile) // 500)
-    data = [
-        {"time_s": i * dt_s, "current_A": v}
-        for i, v in enumerate(profile[::step])
-    ]
+    indices = (range(len(profile)) if len(profile) <= 500 else
+               [i * (len(profile) - 1) // 499 for i in range(500)])
+    data = [{"time_s": i * dt_s, "current_A": profile[i]} for i in indices]
     return {"profile_name": profile_name, "n_samples": len(data), "data": data}
 
 
