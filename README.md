@@ -50,6 +50,17 @@ Raw trace: [fresh_simulation.csv](evidence/fresh_simulation.csv).
 
 These are internal simulation results, not experimental measurement accuracy. R² is negative on the narrow reference range, indicating error larger than a constant reference-mean predictor. Archived logs are withheld pending redistribution clearance; no experimental physical validation is claimed.
 
+## API and dashboard regression verification
+
+[CI run 51914571317](https://github.com/hrushikeshgalagali/battery-digital-twin/actions/runs/51914571317) passed the saved-model validation, five new lifecycle/API/metric tests, Keras/NumPy parity, TypeScript/Vite build and headless Chromium integration against the real local FastAPI backend. The browser executed a bounded three-step simulation with the saved model and opened its validation results. It also checked the UI response to an intentionally rejected request. Dashboard and validation screenshots, simulated CSV/plot and logs are retained in the `battery-regression-evidence` artifact.
+
+```sh
+cd backend
+OPENBLAS_NUM_THREADS=1 python -m tools.verify_api
+```
+
+Changes: profile preview retains actual timestamps and is capped at 500 points; malformed request bounds/custom profiles are rejected; paused runs cannot be overwritten; CSV filenames are generated from experiment IDs; completed records persist without a list request and preserve notes; deleting an index entry does not resurrect it or remove the original CSV. The inference window remains bounded, the frontend serializes status polling and surfaces command failures. Undefined R² for an imperfect constant reference is returned as JSON null rather than NaN. This is local engineering validation, not hardware verification or a production-secure multiuser service.
+
 ## Optional model parity check
 From `backend`, install `tensorflow-cpu==2.20.0` in a separate environment, then run `python -m tools.verify_parity`. No retraining is performed. The comparison uses raw model outputs before clipping, with a 0.02 percentage-point tolerance.
 
