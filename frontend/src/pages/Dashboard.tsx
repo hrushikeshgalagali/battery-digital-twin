@@ -41,6 +41,7 @@ export function Dashboard() {
   const { status, error, connected } = useSimulationStatus(1000)
   const [modelStatus, setModelStatus] = useState<ModelStatus | null>(null)
   const [launching, setLaunching] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   useEffect(() => {
     getModelStatus().then(r => setModelStatus(r.data)).catch(() => {})
@@ -48,9 +49,18 @@ export function Dashboard() {
 
   const cur = status?.current
 
-  const handleStart = async () => {
+  const perform = async (action: () => Promise<unknown>) => {
     setLaunching(true)
-    try {
+    setActionError(null)
+    try { await action() }
+    catch (e: any) {
+      const detail = e?.response?.data?.detail
+      setActionError(typeof detail === "string" ? detail : e?.message ?? "Request failed")
+    }
+    finally { setLaunching(false) }
+  }
+
+  const handleStart = () => perform(async () => {
       await startSimulation({
         experiment_name: `run_${Date.now()}`,
         duration_s: 3600,
@@ -59,9 +69,7 @@ export function Dashboard() {
         noise_std_i: 0.01,
         rng_seed: 42,
       })
-    } catch (e) { console.error(e) }
-    finally { setLaunching(false) }
-  }
+  })
 
   return (
     <div className="page-content">
@@ -80,23 +88,23 @@ export function Dashboard() {
             </span>
           )}
           <StatusBadge status={status?.status ?? 'idle'} />
-          {status?.status === 'idle' || status?.status === 'completed' ? (
-            <button className="btn btn-success" onClick={handleStart} disabled={launching}>
+          {status?.status === 'idle' || status?.status === 'completed' || status?.status === 'error' ? (
+            <button className="btn btn-success" onClick={handleStart} disabled={launching || !connected}>
               <Play size={14} />
               {launching ? 'Starting…' : 'Start Simulation'}
             </button>
           ) : status?.status === 'running' ? (
             <>
-              <button className="btn btn-warning" onClick={() => pauseSimulation()}>
+              <button className="btn btn-warning" onClick={() => perform(pauseSimulation)} disabled={launching || !connected}>
                 <Pause size={14} /> Pause
               </button>
-              <button className="btn btn-danger" onClick={() => stopSimulation()}>
+              <button className="btn btn-danger" onClick={() => perform(stopSimulation)} disabled={launching || !connected}>
                 <Square size={14} /> Stop
               </button>
             </>
           ) : status?.status === 'paused' ? (
             <>
-              <button className="btn btn-success" onClick={() => resumeSimulation()}>
+              <button className="btn btn-success" onClick={() => perform(resumeSimulation)} disabled={launching || !connected}>
                 <Play size={14} /> Resume
               </button>
               <button className="btn btn-danger" onClick={() => stopSimulation()}>
@@ -106,6 +114,10 @@ export function Dashboard() {
           ) : null}
         </div>
       </div>
+
+      {(actionError || (!connected && error)) && (
+        <div className="alert alert-error mt-md" role="alert">{actionError || error}</div>
+      )}
 
       {/* Error banner */}
       {status?.error_message && (
@@ -172,7 +184,7 @@ export function Dashboard() {
           <MetricCard
             label="SOC Error"
             value={cur?.soc_error_percent != null ? cur.soc_error_percent.toFixed(2) : '—'}
-            unit="%"
+            unit="pp"
             colorClass={
               cur?.soc_error_percent != null && Math.abs(cur.soc_error_percent) > 5
                 ? 'accent-orange'
