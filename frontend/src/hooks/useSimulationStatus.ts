@@ -1,34 +1,36 @@
-/**
- * useSimulationStatus hook
- * Polls the backend simulation status at a given interval.
- */
-
-import { useState, useEffect, useRef } from 'react'
+/** Serial polling: avoid overlapping requests and state updates after unmount. */
+import { useState, useEffect } from 'react'
 import { getSimulationStatus, type SimulationStatus } from '../api/client'
 
 export function useSimulationStatus(intervalMs = 1000) {
   const [status, setStatus] = useState<SimulationStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [connected, setConnected] = useState(false)
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
-  const fetch = async () => {
-    try {
-      const res = await getSimulationStatus()
-      setStatus(res.data)
-      setConnected(true)
-      setError(null)
-    } catch (err: any) {
-      setError(err?.message ?? 'Backend unreachable')
-      setConnected(false)
-    }
-  }
 
   useEffect(() => {
-    fetch()
-    intervalRef.current = setInterval(fetch, intervalMs)
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const poll = async () => {
+      try {
+        const res = await getSimulationStatus()
+        if (!cancelled) {
+          setStatus(res.data)
+          setConnected(true)
+          setError(null)
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          setError(err?.message ?? 'Backend unreachable')
+          setConnected(false)
+        }
+      } finally {
+        if (!cancelled) timer = setTimeout(poll, intervalMs)
+      }
+    }
+    void poll()
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current)
+      cancelled = true
+      if (timer !== undefined) clearTimeout(timer)
     }
   }, [intervalMs])
 
