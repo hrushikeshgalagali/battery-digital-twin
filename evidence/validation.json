@@ -1,0 +1,40 @@
+{
+  "controlled_windows": [
+    {
+      "cell_voltage_V": 3.3,
+      "current_A": -1.0,
+      "temperature_C": 27.0,
+      "soc_percent": 8.795681595802307
+    },
+    {
+      "cell_voltage_V": 3.8,
+      "current_A": -1.0,
+      "temperature_C": 27.0,
+      "soc_percent": 74.11596179008484
+    },
+    {
+      "cell_voltage_V": 4.1,
+      "current_A": -1.0,
+      "temperature_C": 27.0,
+      "soc_percent": 92.45932102203369
+    }
+  ],
+  "api_status": {
+    "/api/health": 200,
+    "/api/model/status": 200,
+    "/api/experiments/": 200,
+    "/api/simulation/profiles": 200,
+    "/api/diagnostics/health": 200,
+    "/api/matlab/status": 200
+  },
+  "fresh_simulation": {
+    "label": "SOC",
+    "unit": "%",
+    "n_samples": 150,
+    "mae": 1.782246,
+    "rmse": 2.135217,
+    "r2": -6.076238,
+    "max_abs_error": 6.045995,
+    "mean_error": -0.43411
+  }
+}

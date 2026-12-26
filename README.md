@@ -40,20 +40,22 @@ Open http://localhost:8000/docs. In a separate terminal use `cd frontend; npm in
 | API smoke checks | 6 HTTP 200 responses; missing experiment HTTP 404 |
 | Coulomb counting 100-step check | passed |
  
-Fresh trace: evidence/fresh_simulation.csv (generated from the verified model).
+![Newly generated trace](evidence/fresh_simulation.png)
+
+Raw trace: [fresh_simulation.csv](evidence/fresh_simulation.csv).
 
 These are internal simulation results, not experimental measurement accuracy. R² is negative on the narrow reference range, indicating error larger than a constant reference-mean predictor. Archived logs are withheld pending redistribution clearance; no experimental physical validation is claimed.
 
 ## Repository map
 - backend/app: simulation, estimation, inference, API and persistence.
-- backend/models: original NPZ trained SoC weights (binary upload pending); JSON mean/scale derived from supplied scaler.
+- backend/models: original NPZ and Keras trained SoC weights; JSON mean/scale derived from supplied scaler.
 - frontend: original React/TypeScript source.
 - matlab: original scripts.
 - evidence: fresh simulated outputs.
 - docs: original mathematical notes and interview guide.
 
 ## Scope and limitations
-No original training notebook or full NASA/XJTU training dataset was found. A SoH scaler exists but there is no executable SoH model or training pipeline in this archive. No SoH metric, transfer-learning claim, or experimental reproduction is asserted. MATLAB, TensorFlow equivalence, and hardware testing remain unverified. Source model and scaler were preserved in the private checkpoint; NumPy loader supports the actual saved array weights. This is a research demonstration, not safety-certified battery firmware. Do not connect to a real pack based on this simulation.
+No original training notebook or full NASA/XJTU training dataset was found. A SoH scaler exists but there is no executable SoH model or training pipeline in this archive. No SoH metric, transfer-learning claim, or experimental reproduction is asserted. MATLAB, TensorFlow equivalence, and hardware testing remain unverified. The supplied SoC model and scaler artifacts are preserved here; NumPy loader supports the actual saved array weights. This is a research demonstration, not safety-certified battery firmware. Do not connect to a real pack based on this simulation.
 
 ## Changes and attribution
 Original academic project by the project team; AI-assisted repository organization, numeric scaler export, NPZ model loading, CSV logger dependency simplification, input validation, and reproducibility checks added in this revision. Team permission to publish code/models confirmed by Hrushikesh. Dataset redistribution rights and exact team attribution remain to be verified; archived data and third-party materials should be excluded from any public push until verified. No blanket open-source license applied to the group code.
