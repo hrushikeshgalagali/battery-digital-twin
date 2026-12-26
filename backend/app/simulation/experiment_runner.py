@@ -131,15 +131,24 @@ class ExperimentRunner:
         self._pause_event = asyncio.Event()
         self._stop_event = asyncio.Event()
         self._ai_engine = None  # injected after startup
+        self._store = None
 
     def set_ai_engine(self, engine):
         self._ai_engine = engine
 
+    def set_experiment_store(self, store):
+        self._store = store
+
+    def _persist_state(self):
+        if self._store is not None:
+            self._store.from_state(self.state)
+
     async def start(self, config: SimulationConfig) -> str:
         """Start a new simulation. Returns experiment_id."""
         async with self._lock:
-            if self.state.status == SimStatus.RUNNING:
-                raise RuntimeError("A simulation is already running. Stop it first.")
+            if (self.state.status in (SimStatus.RUNNING, SimStatus.PAUSED) or
+                    (self._task is not None and not self._task.done())):
+                raise RuntimeError("A simulation is already active. Stop it first.")
 
             config.validate()
 
@@ -155,8 +164,8 @@ class ExperimentRunner:
 
             self._pause_event.clear()
             self._stop_event.clear()
-
-        self._task = asyncio.create_task(self._run_loop(config, experiment_id))
+            self._persist_state()
+            self._task = asyncio.create_task(self._run_loop(config, experiment_id))
         return experiment_id
 
     async def pause(self):
@@ -221,7 +230,7 @@ class ExperimentRunner:
             import os
             csv_dir = "data/experiments"
             os.makedirs(csv_dir, exist_ok=True)
-            csv_path = os.path.join(csv_dir, f"{experiment_id}_{config.experiment_name}.csv")
+            csv_path = os.path.join(csv_dir, f"{experiment_id}.csv")
             async with self._lock:
                 self.state.csv_path = csv_path
 
@@ -265,6 +274,8 @@ class ExperimentRunner:
                 v_cell = v_term / max(1, config.series)
                 i_nasa = -i_cell
                 window_buf.append([v_cell, i_nasa, cell_temp_C])
+                if len(window_buf) > WINDOW:
+                    del window_buf[:-WINDOW]
 
                 # AI inference with Adaptive Smoothing Filter
                 ai_soc: Optional[float] = None
@@ -322,6 +333,7 @@ class ExperimentRunner:
                 status = SimStatus.COMPLETED if not self._stop_event.is_set() else SimStatus.IDLE
                 self.state.status = status
                 self.state.end_time_utc = datetime.now(timezone.utc).isoformat()
+                self._persist_state()
                 logger.info("Simulation finished: %s", status)
 
         except Exception as exc:
@@ -329,6 +341,8 @@ class ExperimentRunner:
             async with self._lock:
                 self.state.status = SimStatus.ERROR
                 self.state.error_message = str(exc)
+                self.state.end_time_utc = datetime.now(timezone.utc).isoformat()
+                self._persist_state()
 
 
 # Global singleton
