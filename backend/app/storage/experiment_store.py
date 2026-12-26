@@ -87,6 +87,7 @@ class ExperimentStore:
             from dataclasses import asdict
             cfg = asdict(state.config)
 
+        previous = self.get(state.experiment_id)
         rec = ExperimentRecord(
             id=state.experiment_id,
             name=state.experiment_name,
@@ -95,6 +96,7 @@ class ExperimentStore:
             end_time_utc=state.end_time_utc,
             csv_path=state.csv_path,
             config=cfg,
+            notes=previous.notes if previous else "",
         )
         self.upsert(rec)
         return rec
