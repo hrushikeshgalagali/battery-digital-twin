@@ -1,6 +1,8 @@
 # Battery Digital Twin | SoC estimation
 **Academic group project · 3S1P lithium-ion pack · CNN–BiLSTM · FastAPI · React**
 
+[![Verification](https://github.com/hrushikeshgalagali/battery-digital-twin/actions/workflows/ci.yml/badge.svg)](https://github.com/hrushikeshgalagali/battery-digital-twin/actions/workflows/ci.yml)
+
 This repository preserves an existing academic team project with a simulation-based battery twin, a trained SoC neural network, MATLAB CSV exchange, a REST API, and a React monitoring interface. Hrushikesh Galagali contributed as a member of the group. Specific team-member names and contribution breakdown are not available in the supplied archive.
 
 ## Architecture
@@ -29,7 +31,7 @@ pip install -r requirements.txt
 OPENBLAS_NUM_THREADS=1 python -m tools.verify
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
-Open http://localhost:8000/docs. In a separate terminal use `cd frontend; npm install; npm run dev` and open http://localhost:5173. TypeScript typecheck passed using the bundled dependencies. Production Vite build remains unverified because the cloud environment lacked a Linux Rollup dependency.
+Open http://localhost:8000/docs. In a separate terminal use `cd frontend; npm install; npm run build; npm run dev` and open http://localhost:5173. TypeScript and Vite production build passed on [GitHub Actions](https://github.com/hrushikeshgalagali/battery-digital-twin/actions/runs/51906559159), alongside the full backend verification script.
  
 ## Independently executed results
 | Check | Result |
@@ -37,6 +39,7 @@ Open http://localhost:8000/docs. In a separate terminal use `cd frontend; npm in
 | Saved NumPy weight loading | passed |
 | 50-step constant windows at 3.3 / 3.8 / 4.1 V, -1 A, 27°C | 8.80 / 74.12 / 92.46% estimated SoC |
 | 150-second pulsed load, simulated reference | MAE 1.782246 percentage points; RMSE 2.135217 percentage points; R² -6.076238 |
+| Frontend production build | passed (GitHub Actions) |
 | API smoke checks | 6 HTTP 200 responses; missing experiment HTTP 404 |
 | Coulomb counting 100-step check | passed |
  
