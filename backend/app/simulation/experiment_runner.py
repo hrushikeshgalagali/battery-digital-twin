@@ -124,7 +124,8 @@ class SimulationState:
 class ExperimentRunner:
     """Singleton that manages one simulation at a time."""
 
-    def __init__(self):
+    def __init__(self, output_dir="data/experiments"):
+        self.output_dir = output_dir
         self.state = SimulationState()
         self._lock = asyncio.Lock()
         self._task: Optional[asyncio.Task] = None
@@ -228,7 +229,7 @@ class ExperimentRunner:
 
             # Prepare CSV logger
             import os
-            csv_dir = "data/experiments"
+            csv_dir = self.output_dir
             os.makedirs(csv_dir, exist_ok=True)
             csv_path = os.path.join(csv_dir, f"{experiment_id}.csv")
             async with self._lock:
