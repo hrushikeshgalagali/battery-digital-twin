@@ -2,9 +2,13 @@ name: Verification
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: battery-ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -12,11 +16,37 @@ jobs:
           python-version: '3.12'
       - run: pip install -r backend/requirements.txt
       - run: cd backend && OPENBLAS_NUM_THREADS=1 python -m tools.verify
+      - run: cd backend && OPENBLAS_NUM_THREADS=1 python -m tools.verify_api
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm install --prefix frontend
       - run: npm run build --prefix frontend
+      - run: cd frontend && npm install --no-save --no-package-lock playwright@1.51.1
+      - run: cd frontend && npx playwright install --with-deps chromium
+      - name: Browser integration on loopback
+        run: |
+          (cd backend && OPENBLAS_NUM_THREADS=1 exec uvicorn app.main:app --host 127.0.0.1 --port 8000) > evidence/backend-ci.log 2>&1 &
+          backend_pid=$!
+          (cd frontend && exec npm run dev -- --host 127.0.0.1) > evidence/frontend-ci.log 2>&1 &
+          frontend_pid=$!
+          trap 'kill "$backend_pid" "$frontend_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5173/api/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5173/api/health
+          (cd frontend && node browser-smoke.cjs)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: battery-regression-evidence
+          path: |
+            evidence/*-browser.png
+            evidence/*-ci.log
+            evidence/fresh_simulation.csv
+            evidence/fresh_simulation.png
+            evidence/validation.json
   parity:
     runs-on: ubuntu-latest
     timeout-minutes: 15
